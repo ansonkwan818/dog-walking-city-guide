@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>城市遛狗地图 · 中国六城狗狗友好指南</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&amp;family=IBM+Plex+Mono:wght@300;400;500;600&amp;family=Noto+Serif+SC:wght@300;400;500;600;700;900&amp;family=Noto+Sans+SC:wght@300;400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1a2e1f;
+    --ink-rgb:26,46,31;
+    --paper:#f5f1e8;
+    --paper-rgb:245,241,232;
+    --paper-tint:#ece7da;
+    --ink-tint:#253d2c;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+    --serif-en:"Playfair Display","Source Serif 4",Georgia,serif;
+    --serif-body-en:"Source Serif 4",Georgia,serif;
+    --serif-zh:"Noto Serif SC",source-han-serif-sc,serif;
+    --sans-zh:"Noto Sans SC",source-han-sans-sc,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font-family:var(--sans-zh);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  canvas.bg{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block;transition:opacity 1.2s ease}
+  canvas#bg-light{opacity:0}
+  canvas#bg-dark{opacity:1}
+  body.light-bg canvas#bg-light{opacity:1}
+  body.light-bg canvas#bg-dark{opacity:0}
+  body.low-power canvas.bg{display:none!important}
+  #deck{position:fixed;inset:0;width:10000vw;height:100vh;display:flex;flex-wrap:nowrap;transition:transform .9s cubic-bezier(.77,0,.175,1);z-index:10;will-change:transform}
+  .slide{width:100vw;height:100vh;flex:0 0 100vw;position:relative;padding:6vh 6vw 10vh 6vw;display:flex;flex-direction:column;overflow:hidden}
+  .slide.light{color:var(--ink);background:var(--paper)}
+  .slide.dark{color:var(--paper);background:var(--ink)}
+  .slide::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;transition:background .7s ease}
+  .slide.light::before{background:rgba(var(--paper-rgb),.78);backdrop-filter:blur(3px)}
+  .slide.dark::before{background:rgba(var(--ink-rgb),.78);backdrop-filter:blur(3px)}
+  .slide.hero.light::before{background:rgba(var(--paper-rgb),.16);backdrop-filter:none}
+  .slide.hero.dark::before{background:rgba(var(--ink-rgb),.12);backdrop-filter:none}
+  .slide.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+  .slide.hero.light::after{background:linear-gradient(180deg,rgba(var(--paper-rgb),.28) 0%,rgba(var(--paper-rgb),0) 14%,rgba(var(--paper-rgb),0) 86%,rgba(var(--paper-rgb),.28) 100%)}
+  .slide.hero.dark::after{background:linear-gradient(180deg,rgba(var(--ink-rgb),.32) 0%,rgba(var(--ink-rgb),0) 14%,rgba(var(--ink-rgb),0) 86%,rgba(var(--ink-rgb),.32) 100%)}
+  .chrome{display:flex;justify-content:space-between;align-items:flex-start;font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;opacity:.7}
+  .chrome .left,.chrome .right{display:flex;gap:2.4em;align-items:center}
+  .chrome .sep{width:40px;height:1px;background:currentColor;opacity:.4}
+  .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.55}
+  .foot .title{font-family:var(--serif-zh);font-weight:400;letter-spacing:.05em;text-transform:none;opacity:.75;font-size:13px}
+  .tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;padding:6px 14px;border:1px solid currentColor;opacity:.85}
+  .rule{width:100%;height:1px;background:currentColor;opacity:.25;margin:3vh 0}
+  .rule.v{width:1px;height:100%;min-height:40px;background:currentColor;opacity:.25;margin:0 1.5vw}
+  .display{font-family:var(--serif-en);font-weight:700;font-size:11vw;line-height:1.05;letter-spacing:-.01em}
+  .display-zh{font-family:var(--serif-zh);font-weight:700;font-size:7.8vw;line-height:1.1;letter-spacing:.02em}
+  .h-xl{font-family:var(--serif-zh);font-weight:700;font-size:4.6vw;line-height:1.15;letter-spacing:.01em}
+  .h-sub{font-family:var(--serif-zh);font-weight:600;font-size:3.2vw;line-height:1.2}
+  .h-md{font-family:var(--serif-zh);font-weight:500;font-size:2.4vw;line-height:1.25}
+  .lead{font-family:var(--serif-zh);font-weight:400;font-size:1.9vw;line-height:1.55;opacity:.82}
+  .body-zh{font-family:var(--sans-zh);font-weight:400;font-size:1.22vw;line-height:1.7;opacity:.78}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.24em;text-transform:uppercase;opacity:.65}
+  .big-num{font-family:var(--serif-en);font-weight:800;font-size:10vw;line-height:1}
+  .mid-num{font-family:var(--serif-en);font-weight:700;font-size:5.5vw;line-height:1.05}
+  .stat-card{text-align:center;padding:2vh 1vw}
+  .stat-nb{font-family:var(--serif-en);font-weight:700;font-size:6vw;line-height:1;letter-spacing:-.02em}
+  .stat-label{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.55;margin-top:1vh}
+  .stat-unit{font-family:var(--serif-zh);font-size:1vw;opacity:.7;margin-top:.5vh}
+  .stat-note{font-family:var(--sans-zh);font-size:.95vw;opacity:.55;margin-top:.8vh}
+  .frame{width:100%;flex:1;display:flex;flex-direction:column;min-height:0}
+  .grid-2-6-6{display:grid;grid-template-columns:6fr 6fr;gap:3vw 4vh;align-items:start}
+  .grid-2-7-5{display:grid;grid-template-columns:7fr 5fr;gap:3vw 4vh;align-items:start}
+  .grid-2-8-4{display:grid;grid-template-columns:8fr 4fr;gap:3vw 4vh;align-items:start}
+  .grid-3-3{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:2.5vh 2vw}
+  .grid-6{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:3vh 2.5vw}
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3vw 4vh;align-items:start}
+  .grid-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:3vw 4vh}
+  .frame-img{position:relative;overflow:hidden;width:100%}
+  .frame-img img{width:100%;height:100%;object-fit:cover;object-position:center 35%;display:block}
+  .frame-img.r-16x9{aspect-ratio:16/9}
+  .frame-img.r-16x10{aspect-ratio:16/10}
+  .frame-img.r-4x3{aspect-ratio:4/3}
+  .frame-img.r-3x2{aspect-ratio:3/2}
+  .frame-img.r-3x4{aspect-ratio:3/4}
+  .frame-img.r-1x1{aspect-ratio:1/1}
+  .frame-img.r-21x9{aspect-ratio:21/9}
+  .frame-img.fit-contain img{object-fit:contain;object-position:center}
+  .frame-img.h-16{height:16vh}
+  .frame-img.h-18{height:18vh}
+  .frame-img.h-22{height:22vh}
+  .frame-img.h-26{height:26vh}
+  .img-cap{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.5;margin-top:.8vh;text-align:left}
+  .callout{border-left:3px solid currentColor;padding:1.8vh 2vw;opacity:.85}
+  .callout .q-big{font-family:var(--serif-zh);font-weight:500;font-size:1.5vw;line-height:1.6;font-style:italic}
+  .callout-src{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.5;margin-top:1.2vh}
+  .center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;flex:1}
+  .hi{background:linear-gradient(180deg,transparent 60%,rgba(var(--ink-rgb),.12) 60%);padding:0 .15em}
+  .dark .hi{background:linear-gradient(180deg,transparent 60%,rgba(var(--paper-rgb),.18) 60%)}
+  #nav{position:fixed;bottom:3vh;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:100}
+  #nav span{width:32px;height:4px;background:currentColor;opacity:.3;cursor:pointer;transition:opacity .3s,width .3s;border-radius:2px}
+  #nav span.active{opacity:.85;width:48px}
+  .spot-list{list-style:none;display:flex;flex-direction:column;gap:2.4vh}
+  .spot-list li{border-left:1px solid currentColor;padding-left:1.6vw;opacity:.78}
+  .spot-list .spot-name{font-family:var(--serif-zh);font-weight:600;font-size:1.4vw;margin-bottom:.5vh}
+  .spot-list .spot-desc{font-family:var(--sans-zh);font-size:1.05vw;line-height:1.55;opacity:.7}
+</style>
+</head>
+<body>
+<canvas class="bg" id="bg-dark"></canvas>
+<canvas class="bg" id="bg-light"></canvas>
+<div id="deck">
+<section class="slide dark hero" data-theme="dark">
+  <div class="chrome">
+    <div class="left"><span>城市指南 · City Guide</span><span class="sep"></span><span>Vol.01</span></div>
+    <div class="right"><span>01 / 11</span></div>
+  </div>
+  <div class="center" data-anim>
+    <div class="kicker" style="margin-bottom:2vh">Pet-Friendly City · 2025</div>
+    <h1 class="display-zh" style="font-size:8.5vw;margin-bottom:2vh">城市遛狗地图</h1>
+    <p class="lead" style="max-width:60vw;margin-bottom:4vh">中国六城 · 狗狗友好公园完全指南</p>
+    <div class="tag">北京 · 上海 · 广州 · 深圳 · 成都 · 杭州</div>
+  </div>
+  <div class="foot">
+    <div class="title">城市遛狗地图 · Dog Walking Guide</div>
+    <div>Cover</div>
+  </div>
+</section>
+
+<section class="slide light" data-theme="light">
+  <div class="chrome">
+    <div class="left"><span>数据大字报 · Big Numbers</span><span class="sep"></span><span>Overview</span></div>
+    <div class="right"><span>02 / 11</span></div>
+  </div>
+  <div class="center" style="gap:2vh">
+    <div class="kicker" data-anim>中国宠物经济 · 2025</div>
+    <h2 class="h-xl" style="margin-bottom:2vh" data-anim>每<span class="hi">12</span>个中国人<br>就有<span class="hi">1</span>位铲屎官</h2>
+    <div class="rule" style="width:30%;margin:2vh auto" data-anim></div>
+    <div style="display:flex;gap:8vw;justify-content:center;flex-wrap:wrap">
+      <div class="stat-card" data-anim>
+        <div class="stat-nb">1.2<span style="font-size:.5em;opacity:.6">亿</span></div>
+        <div class="stat-label">宠物犬数量</div>
+        <div class="stat-unit">在城市家庭中生活</div>
+      </div>
+      <div class="stat-card" data-anim>
+        <div class="stat-nb">87<span style="font-size:.4em;opacity:.6">%</span></div>
+        <div class="stat-label">每日遛狗率</div>
+        <div class="stat-unit">主人每天至少遛一次</div>
+      </div>
+      <div class="stat-card" data-anim>
+        <div class="stat-nb">3.2<span style="font-size:.4em;opacity:.6">km</span></div>
+        <div class="stat-label">平均遛狗距离</div>
+        <div class="stat-unit">每次出行步行距离</div>
+      </div>
+    </div>
+    <div class="stat-note" style="margin-top:3vh" data-anim>数据来源：中国宠物行业白皮书 2025 · 中国畜牧业协会</div>
+  </div>
+  <div class="foot">
+    <div class="title">城市遛狗地图 · Dog Walking Guide</div>
+    <div>Act I · Big Numbers</div>
+  </div>
+</section>
+
+<section class="slide light" data-theme="light">
+  <div class="chrome">
+    <div class="left"><span>北方 · 京城</span><span class="sep"></span><span>Beijing</span></div>
+    <div class="right"><span>03 / 11</span></div>
+  </div>
+  <div class="frame grid-2-6-6" style="padding-top:4vh">
+    <div>
+      <div class="kicker" data-anim>北京 · Beijing</div>
+      <h2 class="h-sub" style="margin-top:1.5vh;margin-bottom:3vh" data-anim>皇城根下的<span class="hi">遛狗哲学</span></h2>
+      <ul class="spot-list">
+        <li data-anim><div class="spot-name">朝阳公园</div><div class="spot-desc">京城最大的城市公园之一，设专用宠物活动区，草坪开阔树荫充足，周末狗友聚集地。</div></li>
+        <li data-anim><div class="spot-name">奥林匹克森林公园</div><div class="spot-desc">北五环绿肺，环形步道 10 公里，湿地与森林交错，适合中大型犬尽情奔跑。</div></li>
+        <li data-anim><div class="spot-name">将府公园</div><div class="spot-desc">小众宝藏，废弃铁路与二月兰花海，文艺遛狗路线，人少清净出片率高。</div></li>
+      </ul>
+      <div class="callout" style="margin-top:3vh" data-anim><div class="q-big">"在北京，遛狗是一种社交礼仪——你会在公园认识整个小区的邻居。"</div></div>
+    </div>
+    <figure class="frame-img r-3x2" data-anim style="margin-top:2vh">
+      <img src="https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=900&amp;q=80" alt="狗在公园草地奔跑">
+      <figcaption class="img-cap">朝阳公园 · 宠物活动区</figcaption>
+    </figure>
+  </div>
+  <div class="foot"><div class="title">城市遛狗地图 · Dog Walking Guide</div><div>Act I · Beijing</div></div>
+</section>
+
+<section class="slide light" data-theme="light">
+  <div class="chrome">
+    <div class="left"><span>东方 · 魔都</span><span class="sep"></span><span>Shanghai</span></div>
+    <div class="right"><span>04 / 11</span></div>
+  </div>
+  <div class="frame grid-2-6-6" style="padding-top:4vh">
+    <div>
+      <div class="kicker" data-anim>上海 · Shanghai</div>
+      <h2 class="h-sub" style="margin-top:1.5vh;margin-bottom:3vh" data-anim>滨江步道的<span class="hi">法式浪漫</span></h2>
+      <ul class="spot-list">
+        <li data-anim><div class="spot-name">徐汇滨江</div><div class="spot-desc">黄浦江畔 8.4 公里塑胶跑道，龙美术馆到油罐艺术中心，遛狗看展两不误。</div></li>
+        <li data-anim><div class="spot-name">世纪公园</div><div class="spot-desc">浦东最大生态公园，环湖步道加大草坪，春季樱花季狗狗社交盛会。</div></li>
+        <li data-anim><div class="spot-name">共青森林公园</div><div class="spot-desc">杨浦区森林氧吧，松林与溪流相伴，秋天落叶季是最佳遛狗时节。</div></li>
+      </ul>
+      <div class="callout" style="margin-top:3vh" data-anim><div class="q-big">"在上海，遛狗是一件很时髦的事——滨江步道上，狗和人一样讲究穿搭。"</div></div>
+    </div>
+    <figure class="frame-img r-3x2" data-anim style="margin-top:2vh">
+      <img src="https://images.unsplash.com/photo-1552053831-71594a27632d?w=900&amp;q=80" alt="狗在城市滨江步道">
+      <figcaption class="img-cap">徐汇滨江 · 宠物友好步道</figcaption>
+    </figure>
+  </div>
+  <div class="foot"><div class="title">城市遛狗地图 · Dog Walking Guide</div><div>Act I · Shanghai</div></div>
+</section>
+
+<section class="slide dark hero" data-theme="dark">
+  <div class="chrome">
+    <div class="left"><span>南方城市 · South</span><span class="sep"></span><span>Act II</span></div>
+    <div class="right"><span>05 / 11</span></div>
+  </div>
+  <div class="center" data-anim>
+    <div class="kicker" style="margin-bottom:3vh">Act II · 南方城市</div>
+    <h2 class="display-zh" style="font-size:8vw;margin-bottom:1.5vh">更暖</h2>
+    <h2 class="display-zh" style="font-size:8vw;margin-bottom:1.5vh">更自由</h2>
+    <h2 class="display-zh" style="font-size:8vw;margin-bottom:3vh">更多绿地</h2>
+    <p class="lead" style="opacity:.6">广州 · 深圳 · 成都 · 杭州</p>
+  </div>
+  <div class="foot"><div class="title">城市遛狗地图 · Dog Walking Guide</div><div>Act II · South</div></div>
+</section>
+
+<section class="slide light" data-theme="light">
+  <div class="chrome">
+    <div class="left"><span>岭南 · 羊城</span><span class="sep"></span><span>Guangzhou</span></div>
+    <div class="right"><span>06 / 11</span></div>
+  </div>
+  <div class="frame grid-2-6-6" style="padding-top:4vh">
+    <div>
+      <div class="kicker" data-anim>广州 · Guangzhou</div>
+      <h2 class="h-sub" style="margin-top:1.5vh;margin-bottom:3vh" data-anim>榕树下的<span class="hi">岭南慢生活</span></h2>
+      <ul class="spot-list">
+        <li data-anim><div class="spot-name">二沙岛</div><div class="spot-desc">珠江上的都市绿洲，艺术公园与宏城公园连成一片，草坪大到可以让狗尽情追逐。</div></li>
+        <li data-anim><div class="spot-name">白云山</div><div class="spot-desc">南粤名山，多条缓坡步道适合人狗同登，山顶云台花园俯瞰广州全景。</div></li>
+        <li data-anim><div class="spot-name">海珠湿地</div><div class="spot-desc">城央湿地公园，水网密布植被丰富，设有宠物友好区域，四季花开不断。</div></li>
+      </ul>
+      <div class="callout" style="margin-top:3vh" data-anim><div class="q-big">"在广州，遛狗就是饮早茶的延续——不急不躁，享受每一缕阳光。"</div></div>
+    </div>
+    <figure class="frame-img r-3x2" data-anim style="margin-top:2vh">
+      <img src="https://images.unsplash.com/photo-1477884212360-3f49914fc4e6?w=900&amp;q=80" alt="狗在绿地公园">
+      <figcaption class="img-cap">二沙岛 · 艺术公园草坪</figcaption>
+    </figure>
+  </div>
+  <div class="foot"><div class="title">城市遛狗地图 · Dog Walking Guide</div><div>Act II · Guangzhou</div></div>
+</section>
+
+<section class="slide light" data-theme="light">
+  <div class="chrome">
+    <div class="left"><span>湾区 · 鹏城</span><span class="sep"></span><span>Shenzhen</span></div>
+    <div class="right"><span>07 / 11</span></div>
+  </div>
+  <div class="frame grid-2-6-6" style="padding-top:4vh">
+    <div>
+      <div class="kicker" data-anim>深圳 · Shenzhen</div>
+      <h2 class="h-sub" style="margin-top:1.5vh;margin-bottom:3vh" data-anim>千园之城的<span class="hi">宠物友好革命</span></h2>
+      <ul class="spot-list">
+        <li data-anim><div class="spot-name">深圳湾公园</div><div class="spot-desc">15 公里滨海长廊，红树林生态保护区旁，海风与夕阳是遛狗的最佳伴侣。</div></li>
+        <li data-anim><div class="spot-name">莲花山公园</div><div class="spot-desc">市中心绿肺，山顶广场俯瞰市民中心，风筝广场是狗狗们撒欢的社交中心。</div></li>
+        <li data-anim><div class="spot-name">中心公园</div><div class="spot-desc">福田 CBD 的带状绿廊，棕榈树与草坪交错，都市白领午间遛狗首选。</div></li>
+      </ul>
+      <div class="callout" style="margin-top:3vh" data-anim><div class="q-big">"深圳有 1,260 座公园——几乎每个小区出门 500 米就有一片绿地。"</div></div>
+    </div>
+    <figure class="frame-img r-3x2" data-anim style="margin-top:2vh">
+      <img src="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=900&amp;q=80" alt="狗在海滨公园">
+      <figcaption class="img-cap">深圳湾公园 · 滨海长廊</figcaption>
+    </figure>
+  </div>
+  <div class="foot"><div class="title">城市遛狗地图 · Dog Walking Guide</div><div>Act II · Shenzhen</div></div>
+</section>
+
+<section class="slide dark" data-theme="dark">
+  <div class="chrome">
+    <div class="left"><span>天府 · 蓉城</span><span class="sep"></span><span>Chengdu</span></div>
+    <div class="right"><span>08 / 11</span></div>
+  </div>
+  <div class="frame grid-2-6-6" style="padding-top:4vh">
+    <div>
+      <div class="kicker" data-anim>成都 · Chengdu</div>
+      <h2 class="h-sub" style="margin-top:1.5vh;margin-bottom:3vh" data-anim>公园城市的<span class="hi">巴适哲学</span></h2>
+      <ul class="spot-list">
+        <li data-anim><div class="spot-name">锦城湖</div><div class="spot-desc">城南最大人工湖，环湖 5 公里绿道，水杉林倒影与落日构成最美遛狗画面。</div></li>
+        <li data-anim><div class="spot-name">青龙湖湿地</div><div class="spot-desc">成都版中央公园，面积超万亩，湖光山色间狗狗可以自由探索一整天。</div></li>
+        <li data-anim><div class="spot-name">兴隆湖</div><div class="spot-desc">科学城核心湖区，8.8 公里环湖跑道，科技感和自然感完美融合的遛狗胜地。</div></li>
+      </ul>
+      <div class="callout" style="margin-top:3vh" data-anim><div class="q-big">"在成都，遛完狗必须去吃一顿火锅——这才是完整的巴适生活。"</div></div>
+    </div>
+    <figure class="frame-img r-3x2" data-anim style="margin-top:2vh">
+      <img src="https://images.unsplash.com/photo-1507146426996-ef05306b995a?w=900&amp;q=80" alt="狗在湖边草地">
+      <figcaption class="img-cap">锦城湖 · 环湖绿道</figcaption>
+    </figure>
+  </div>
+  <div class="foot"><div class="title">城市遛狗地图 · Dog Walking Guide</div><div>Act II · Chengdu</div></div>
+</section>
+
+<section class="slide light" data-theme="light">
+  <div class="chrome">
+    <div class="left"><span>江南 · 临安</span><span class="sep"></span><span>Hangzhou</span></div>
+    <div class="right"><span>09 / 11</span></div>
+  </div>
+  <div class="frame grid-2-6-6" style="padding-top:4vh">
+    <div>
+      <div class="kicker" data-anim>杭州 · Hangzhou</div>
+      <h2 class="h-sub" style="margin-top:1.5vh;margin-bottom:3vh" data-anim>西湖边的<span class="hi">诗意遛狗</span></h2>
+      <ul class="spot-list">
+        <li data-anim><div class="spot-name">西湖环湖绿道</div><div class="spot-desc">断桥到苏堤，杨柳依依水光潋滟，清晨或傍晚是最佳遛狗时段，避开游客高峰。</div></li>
+        <li data-anim><div class="spot-name">西溪湿地</div><div class="spot-desc">城中湿地秘境，水道与木栈道交错，宠物友好区域集中在绿堤和福堤沿线。</div></li>
+        <li data-anim><div class="spot-name">钱塘江绿道</div><div class="spot-desc">之江路沿江步道，宽阔平坦视野好，江风拂面，适合长距离遛狗慢跑。</div></li>
+      </ul>
+      <div class="callout" style="margin-top:3vh" data-anim><div class="q-big">"在杭州，遛狗是一场江南诗意之旅——每一步都是风景。"</div></div>
+    </div>
+    <figure class="frame-img r-3x2" data-anim style="margin-top:2vh">
+      <img src="https://images.unsplash.com/photo-1558929996-da64ba085c73?w=900&amp;q=80" alt="狗在湖畔公园">
+      <figcaption class="img-cap">西湖 · 环湖绿道</figcaption>
+    </figure>
+  </div>
+  <div class="foot"><div class="title">城市遛狗地图 · Dog Walking Guide</div><div>Act II · Hangzhou</div></div>
+</section>
+
+<section class="slide dark" data-theme="dark">
+  <div class="chrome">
+    <div class="left"><span>图鉴 · Gallery</span><span class="sep"></span><span>Highlights</span></div>
+    <div class="right"><span>10 / 11</span></div>
+  </div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding-top:2vh">
+    <div class="kicker" style="margin-bottom:1.5vh" data-anim>全国最美遛狗公园一览</div>
+    <div class="grid-3-3">
+      <figure class="frame-img" data-anim><img src="https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=600&amp;q=80" alt="北京朝阳公园"><figcaption class="img-cap">北京 · 朝阳公园</figcaption></figure>
+      <figure class="frame-img" data-anim><img src="https://images.unsplash.com/photo-1552053831-71594a27632d?w=600&amp;q=80" alt="上海滨江"><figcaption class="img-cap">上海 · 徐汇滨江</figcaption></figure>
+      <figure class="frame-img" data-anim><img src="https://images.unsplash.com/photo-1477884212360-3f49914fc4e6?w=600&amp;q=80" alt="广州二沙岛"><figcaption class="img-cap">广州 · 二沙岛</figcaption></figure>
+      <figure class="frame-img" data-anim><img src="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=600&amp;q=80" alt="深圳湾公园"><figcaption class="img-cap">深圳 · 深圳湾公园</figcaption></figure>
+      <figure class="frame-img" data-anim><img src="https://images.unsplash.com/photo-1507146426996-ef05306b995a?w=600&amp;q=80" alt="成都锦城湖"><figcaption class="img-cap">成都 · 锦城湖</figcaption></figure>
+      <figure class="frame-img" data-anim><img src="https://images.unsplash.com/photo-1558929996-da64ba085c73?w=600&amp;q=80" alt="杭州西湖"><figcaption class="img-cap">杭州 · 西湖绿道</figcaption></figure>
+    </div>
+  </div>
+  <div class="foot"><div class="title">城市遛狗地图 · Dog Walking Guide</div><div>Gallery</div></div>
+</section>
+
+<section class="slide dark hero" data-theme="dark">
+  <div class="chrome">
+    <div class="left"><span>尾声 · Epilogue</span><span class="sep"></span><span>Close</span></div>
+    <div class="right"><span>11 / 11</span></div>
+  </div>
+  <div class="center" data-anim>
+    <div class="kicker" style="margin-bottom:3vh">城市遛狗地图 · 2025</div>
+    <h2 class="display-zh" style="font-size:7vw;margin-bottom:2vh">带它出去走走</h2>
+    <p class="lead" style="max-width:50vw;margin-bottom:4vh;opacity:.75">每座城市都有属于狗狗的角落<br>重要的是——你愿意花时间陪它去发现</p>
+    <div class="rule" style="width:20%;margin:0 auto 3vh"></div>
+    <div style="font-family:var(--serif-zh);font-size:1.3vw;opacity:.55">北京 · 上海 · 广州 · 深圳 · 成都 · 杭州<br>六座城市 · 十八个遛狗圣地 · 无数次人与狗的温暖相遇</div>
+  </div>
+  <div class="foot"><div class="title">城市遛狗地图 · Dog Walking Guide</div><div>Epilogue</div></div>
+</section>
+
+</div>
+<div id="nav"></div><script>
+(function(){
+  const SLIDE_COUNT = 11;
+  let currentIdx = 0;
+  const deck = document.getElementById('deck');
+  const nav = document.getElementById('nav');
+  const body = document.body;
+
+  for(let i=0;i<SLIDE_COUNT;i++){
+    const dot = document.createElement('span');
+    dot.addEventListener('click',function(){go(i)});
+    nav.appendChild(dot);
+  }
+  const dots = [].slice.call(nav.querySelectorAll('span'));
+
+  function initWebGL(canvas,isLight){
+    const gl = canvas.getContext('webgl',{alpha:true,antialias:true}) || canvas.getContext('experimental-webgl',{alpha:true,antialias:true});
+    if(!gl) return;
+    canvas.width = canvas.clientWidth * (window.devicePixelRatio||1);
+    canvas.height = canvas.clientHeight * (window.devicePixelRatio||1);
+    gl.viewport(0,0,canvas.width,canvas.height);
+    const vs = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(vs,'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}');
+    gl.compileShader(vs);
+    const fs = gl.createShader(gl.FRAGMENT_SHADER);
+    const lightColors = isLight ? 'vec3(0.953,0.945,0.910)' : 'vec3(0.068,0.090,0.074)';
+    const darkColors = isLight ? 'vec3(0.925,0.910,0.855)' : 'vec3(0.048,0.062,0.050)';
+    gl.shaderSource(fs,'precision highp float;uniform vec2 u_res;uniform float u_time;void main(){vec2 uv=gl_FragCoord.xy/u_res.xy;float n=0.0;float amp=0.0;for(int i=0;i<3;i++){float fi=float(i);vec2 p=uv*(2.5+fi*0.8);p.x+=sin(p.y*2.8+u_time*0.12+fi)*0.15;p.y+=cos(p.x*2.2+u_time*0.09+fi*1.3)*0.15;n+=abs(sin(p.x*3.5+u_time*0.07)*cos(p.y*3.2-u_time*0.06))/pow(2.0,fi+1.0);amp+=1.0/pow(2.0,fi+1.0);}n/=amp;float vignette=1.0-smoothstep(0.4,1.6,length(uv-0.5)*2.2);n=mix(n,0.5,vignette*0.35);vec3 col=mix('+lightColors+','+darkColors+',n);gl_FragColor=vec4(col,1.0);}');
+    gl.compileShader(fs);
+    if(!gl.getShaderParameter(fs,gl.COMPILE_STATUS)){console.warn('FS compile error');return;}
+    const prog = gl.createProgram();
+    gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog,'p');
+    gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    const uRes = gl.getUniformLocation(prog,'u_res');
+    const uTime = gl.getUniformLocation(prog,'u_time');
+    let start = performance.now();
+    (function render(now){
+      if(body.classList.contains('low-power')) return;
+      gl.uniform2f(uRes,canvas.width,canvas.height);
+      gl.uniform1f(uTime,(now-start)*0.001);
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+      requestAnimationFrame(render);
+    })(start);
+  }
+
+  initWebGL(document.getElementById('bg-dark'),false);
+  initWebGL(document.getElementById('bg-light'),true);
+
+  function go(idx){
+    if(idx<0||idx>=SLIDE_COUNT||idx===currentIdx) return;
+    currentIdx = idx;
+    deck.style.transform = 'translateX('+(-idx*100)+'vw)';
+    const slides = document.querySelectorAll('.slide');
+    const slide = slides[idx];
+    const theme = slide.dataset.theme || 'dark';
+    if(theme==='light') body.classList.add('light-bg');
+    else body.classList.remove('light-bg');
+    dots.forEach(function(d,i){d.classList.toggle('active',i===idx)});
+    if(window.__playSlide) window.__playSlide(idx);
+  }
+
+  window.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'){
+      e.preventDefault();
+      if(window.__pipeAdvance && window.__pipeAdvance()) return;
+      go(currentIdx+1);
+    }
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp'){
+      e.preventDefault();
+      go(currentIdx-1);
+    }
+    if(e.key==='b'||e.key==='B'){
+      body.classList.toggle('low-power');
+      window.__lowPowerMode = body.classList.contains('low-power');
+      if(window.__lowPowerMode && window.__playSlide) window.__playSlide(currentIdx);
+    }
+  });
+
+  let wheelTimeout;
+  window.addEventListener('wheel',function(e){
+    e.preventDefault();
+    if(wheelTimeout) return;
+    wheelTimeout = setTimeout(function(){wheelTimeout=null},900);
+    if(window.__pipeAdvance && window.__pipeAdvance()) return;
+    go(currentIdx+(e.deltaY>0?1:-1));
+  },{passive:false});
+
+  let touchStartY=0;
+  window.addEventListener('touchstart',function(e){touchStartY=e.touches[0].clientY},{passive:true});
+  window.addEventListener('touchend',function(e){
+    var dy = touchStartY - e.changedTouches[0].clientY;
+    if(Math.abs(dy)<40) return;
+    if(window.__pipeAdvance && window.__pipeAdvance()) return;
+    go(currentIdx+(dy>0?1:-1));
+  },{passive:true});
+
+  go(0);
+})();
+</script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script>lucide.createIcons();</script><script type="module">
+let motion;
+try {
+  motion = await import('./assets/motion.min.js');
+} catch(e1) {
+  try {
+    motion = await import('https://cdn.jsdelivr.net/npm/motion@11.11.17/+esm');
+  } catch(e2) {
+    console.warn('[motion] local + CDN both failed, disabling animations');
+    document.querySelectorAll('[data-anim]').forEach(function(el){el.style.opacity='1';el.style.transform='none'});
+    document.querySelectorAll('[data-animate="pipeline"] [data-anim]').forEach(function(el){el.style.opacity='1'});
+  }
+}
+
+if(motion){
+  const { animate, stagger } = motion;
+  document.body.classList.add('motion-ready');
+  const EASE = [.22, 1, .36, 1];
+  const slides = [].slice.call(document.querySelectorAll('.slide'));
+  let pipeStep = -1;
+  let lastIdx = -1;
+
+  function resetAnims(slide){
+    slide.querySelectorAll('[data-anim]').forEach(function(el){
+      el.style.opacity='';
+      el.style.transform='';
+    });
+  }
+
+  function revealStatic(slide){
+    resetAnims(slide);
+    if(document.getAnimations) document.getAnimations().forEach(function(a){a.cancel()});
+    slide.querySelectorAll('[data-anim]').forEach(function(el){
+      el.style.opacity='1';
+      el.style.transform='none';
+    });
+  }
+
+  function playSlide(i){
+    const slide = slides[i];
+    if(!slide) return;
+    lastIdx = i;
+    const recipe = slide.dataset.animate || (slide.classList.contains('hero') ? 'hero' : 'cascade');
+
+    if(window.__lowPowerMode){
+      revealStatic(slide);
+      return;
+    }
+
+    if(recipe === 'pipeline'){
+      pipeStep = -1;
+      slide.querySelectorAll('[data-anim]').forEach(function(el){
+        el.style.opacity='0.15';
+        el.style.transform='none';
+      });
+      return;
+    }
+
+    resetAnims(slide);
+    const all = [].slice.call(slide.querySelectorAll('[data-anim]'));
+    if(!all.length) return;
+
+    if(recipe === 'directional'){
+      const lefts  = all.filter(function(el){return el.dataset.anim==='left'});
+      const divs   = all.filter(function(el){return el.dataset.anim==='divider'});
+      const rights = all.filter(function(el){return el.dataset.anim==='right'});
+      const others = all.filter(function(el){return ['left','right','divider'].indexOf(el.dataset.anim)===-1});
+      if(others.length) animate(others, {opacity:[0,1], y:[12,0]}, {duration:.6, delay:stagger(.1, {start:.15}), easing:EASE});
+      if(lefts.length)  animate(lefts,  {opacity:[0,1], x:[-24,0]}, {duration:.8, delay:.35, easing:EASE});
+      if(divs.length)   animate(divs,   {opacity:[0,.25]},          {duration:.5, delay:.9});
+      if(rights.length) animate(rights, {opacity:[0,1], x:[24,0]},  {duration:.8, delay:1.0, easing:EASE});
+      return;
+    }
+
+    if(recipe === 'quote'){
+      const lines = all.filter(function(el){return el.dataset.anim==='line'});
+      const others = all.filter(function(el){return el.dataset.anim!=='line'});
+      if(others.length) animate(others, {opacity:[0,1], y:[8,0]},    {duration:.6, delay:stagger(.12, {start:.2}), easing:EASE});
+      if(lines.length)  animate(lines,  {opacity:[.35,1], y:[10,0]}, {duration:.8, delay:stagger(.55, {start:.5}), easing:EASE});
+      return;
+    }
+
+    if(recipe === 'hero'){
+      animate(all, {opacity:[0,1], y:[14,0]}, {duration:.9, delay:stagger(.16, {start:.2}), easing:EASE});
+      return;
+    }
+
+    animate(all, {opacity:[0,1], y:[16,0]}, {duration:.75, delay:stagger(.1, {start:.15}), easing:EASE});
+  }
+
+  function pipeAdvance(){
+    if(window.__lowPowerMode) return false;
+    const slide = slides[lastIdx];
+    if(!slide || slide.dataset.animate !== 'pipeline') return false;
+    const steps  = [].slice.call(slide.querySelectorAll('[data-anim="step"]'));
+    const arrows = [].slice.call(slide.querySelectorAll('[data-anim="arrow"]'));
+    if(pipeStep >= steps.length - 1) return false;
+    pipeStep++;
+    animate(steps[pipeStep], {opacity:[0.15,1], y:[8,0]}, {duration:.5, easing:EASE});
+    if(pipeStep > 0 && arrows[pipeStep-1]){
+      animate(arrows[pipeStep-1], {opacity:[0.15,.7]}, {duration:.3, delay:.15});
+    }
+    return true;
+  }
+
+  window.__playSlide = playSlide;
+  window.__pipeAdvance = pipeAdvance;
+
+  playSlide(0);
+}
+</script>
+</body>
+</html>
